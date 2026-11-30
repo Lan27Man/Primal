@@ -11,6 +11,7 @@
              xmlns:local="clr-namespace:PrimalEditor.Editors"
              xmlns:proj="clr-namespace:PrimalEditor.GameProject" d:DataContext="{d:DesignInstance Type=proj:Project}"
              xmlns:util="clr-namespace:PrimalEditor.Utilities"
+             xmlns:ctrl="clr-namespace:PrimalEditor.Utilities.Controls"
              mc:Ignorable="d" Focusable="True"
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.InputBindings>
@@ -37,6 +38,19 @@
                     <RowDefinition />
                     <RowDefinition />
                 </Grid.RowDefinitions>
+                <Border Background="{StaticResource Editor.Selected.BackgroundBrush}">
+                    <StackPanel VerticalAlignment="Center">
+                        <ctrl:NumberBox Value="0" Foreground="{StaticResource Editor.FontBrush}"/>
+                        <ctrl:ScalarBox Value="10" Multiplier="10" />
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector2" />
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector3" />
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector4" />
+
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector2" Orientation="Vertical" />
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector3" Orientation="Vertical" />
+                        <ctrl:VectorBox X="0" Y="1" Z="2" W="3" VectorType="Vector4" Orientation="Vertical" />
+                    </StackPanel>
+                </Border>
                 <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch"
                               VerticalAlignment="Top" Background="Transparent" />
                 <TabControl Grid.Row="1" Background="{StaticResource Editor.Window.GrayBrush2}"
