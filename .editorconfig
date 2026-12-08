@@ -1,5 +1,8 @@
 [*.cs]
 
+# IDE0005: Using directive is unnecessary.
+dotnet_diagnostic.IDE0005.severity = suggestion
+
 # IDE0028: Simplify collection initialization
 dotnet_diagnostic.IDE0028.severity = none
 
@@ -8,6 +11,9 @@ dotnet_diagnostic.IDE0130.severity = none
 
 # IDE0290: Use primary constructor
 dotnet_diagnostic.IDE0290.severity = none
+
+# IDE0305: Simplify collection initialization
+dotnet_diagnostic.IDE0305.severity = none
 
 # CA1010: Generic interface should also be implemented
 dotnet_diagnostic.CA1010.severity = none

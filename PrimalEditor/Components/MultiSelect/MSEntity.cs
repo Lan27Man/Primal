@@ -88,7 +88,32 @@ namespace PrimalEditor.Components
         {
             _enableUpdates = false;
             UpdateMSGameEntity();
+            MakeComponentList();
             _enableUpdates = true;
+        }
+
+        private void MakeComponentList()
+        {
+            _components.Clear();
+
+            var firstEntity = SelectedEntities.FirstOrDefault();
+
+            if (firstEntity == null)
+            {
+                return;
+            }
+
+            foreach (var component in firstEntity.Components)
+            {
+                var type = component.GetType();
+
+                if (!SelectedEntities.Skip(1).Any(entity => entity.GetComponent(type) == null))
+                {
+                    Debug.Assert(Components.FirstOrDefault(x => x.GetType() == type) == null);
+
+                    _components.Add(component.GetMultiSelectionComponent(this));
+                }
+            }
         }
 
         #endregion
@@ -118,49 +143,30 @@ namespace PrimalEditor.Components
             return true;
         }
 
-        public static float? GetMixedValue(List<GameEntity> entities, Func<GameEntity, float> getProperty)
+        public static float? GetMixedValue<T>(List<T> objects, Func<T, float> getProperty)
         {
-            var value = getProperty.Invoke(entities.First());
+            var value = getProperty.Invoke(objects.First());
 
-            foreach (var entity in entities.Skip(1))
-            {
-                if (!value.IsTheSameAs(getProperty.Invoke(entity)))
-                {
-                    return null;
-                }
-            }
-
-            return value;
+            return objects.Skip(1).Any(x => !getProperty.Invoke(x).IsTheSameAs(value)) ? null : value;
         }
 
-        public static bool? GetMixedValue(List<GameEntity> entities, Func<GameEntity, bool> getProperty)
+        public static bool? GetMixedValue<T>(List<T> objects, Func<T, bool> getProperty)
         {
-            var value = getProperty.Invoke(entities.First());
+            var value = getProperty.Invoke(objects.First());
 
-            foreach (var entity in entities.Skip(1))
-            {
-                if (value != getProperty.Invoke(entity))
-                {
-                    return null;
-                }
-            }
-
-            return value;
+            return objects.Skip(1).Any(x => value != getProperty.Invoke(x)) ? null : value;
         }
 
-        public static string GetMixedValue(List<GameEntity> entities, Func<GameEntity, string> getProperty)
+        public static string GetMixedValue<T>(List<T> objects, Func<T, string> getProperty)
         {
-            var value = getProperty.Invoke(entities.First());
+            var value = getProperty.Invoke(objects.First());
 
-            foreach (var entity in entities.Skip(1))
-            {
-                if (value != getProperty.Invoke(entity))
-                {
-                    return null;
-                }
-            }
+            return objects.Skip(1).Any(x => value != getProperty.Invoke(x)) ? null : value;
+        }
 
-            return value;
+        public T GetMSComponent<T>() where T : IMSComponent
+        {
+            return (T)Components.FirstOrDefault(x => x.GetType() == typeof(T));
         }
 
         #endregion

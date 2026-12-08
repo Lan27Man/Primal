@@ -141,7 +141,7 @@ namespace PrimalEditor.GameProject
             SaveCommand = new RelayCommand<object>(x => Save(this));
         }
 
-        public void Unload()
+        public virtual void Unload()
         {
             UndoRedo.Reset();
         }

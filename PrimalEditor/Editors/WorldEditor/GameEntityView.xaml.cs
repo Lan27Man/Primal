@@ -59,6 +59,7 @@ namespace PrimalEditor.Editors
 
         private void NameTextBox_OnKeyboardGotFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
+            _propertyName = string.Empty;
             _undoAction = GetRenameAction();
         }
 
@@ -72,7 +73,7 @@ namespace PrimalEditor.Editors
                     new UndoRedoAction(
                         _undoAction,
                         redoAction,
-                        "Rename game entity"
+                        "Rename Game Entity"
                     )
                 );
 
@@ -94,7 +95,7 @@ namespace PrimalEditor.Editors
                 new UndoRedoAction(
                     undoAction,
                     redoAction,
-                    vm.IsEnabled == true ? "Enable game entity" : "Disable game entity"
+                    vm.IsEnabled == true ? "Enable Game Entity" : "Disable Game Entity"
                 )
             );
         }

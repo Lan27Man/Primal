@@ -74,5 +74,14 @@ namespace PrimalEditor.Components
         }
 
         #endregion
+
+        #region Component Inherited Members
+
+        public override IMSComponent GetMultiSelectionComponent(MSEntity msEntity)
+        {
+            return new MSTransform(msEntity);
+        }
+
+        #endregion
     }
 }

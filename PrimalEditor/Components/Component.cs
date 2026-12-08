@@ -21,11 +21,18 @@ namespace PrimalEditor.Components
         #region Constructor
 
         protected Component(GameEntity owner)
+            : base()
         {
             Debug.Assert(owner != null);
 
             Owner = owner;
         }
+
+        #endregion
+
+        #region Abstract Functions
+
+        public abstract IMSComponent GetMultiSelectionComponent(MSEntity msEntity);
 
         #endregion
     }

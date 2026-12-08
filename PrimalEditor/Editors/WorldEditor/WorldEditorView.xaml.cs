@@ -1,11 +1,8 @@
 ﻿// Copyright (c) Arash Khatami
 // Distributed under the MIT License. See the LICENSE file in the project root for more information.
 
-using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
-
-using PrimalEditor.GameProject;
 
 namespace PrimalEditor.Editors
 {
@@ -31,8 +28,6 @@ namespace PrimalEditor.Editors
         {
             Loaded -= WorldEditorView_OnLoaded;
             Focus();
-
-            ((INotifyCollectionChanged)Project.UndoRedo.UndoList).CollectionChanged += (s, e) => Focus();
         }
 
         #endregion
