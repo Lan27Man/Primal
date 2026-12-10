@@ -8,7 +8,9 @@
   </Folder>
   <Folder Name="/Library/">
     <Project Path="Engine/Engine.vcxproj" Id="55de5201-08c6-4330-b441-b888dad57e21" />
-    <Project Path="EngineDLL/EngineDLL.vcxproj" Id="80328f9d-a553-4586-8705-3707db4bb018" />
+    <Project Path="EngineDLL/EngineDLL.vcxproj" Id="80328f9d-a553-4586-8705-3707db4bb018">
+      <BuildDependency Project="Engine/Engine.vcxproj" />
+    </Project>
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
