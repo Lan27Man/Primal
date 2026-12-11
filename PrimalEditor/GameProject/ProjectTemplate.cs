@@ -30,6 +30,8 @@ namespace PrimalEditor.GameProject
 
         public string ProjectFilePath { get; set; }
 
+        public string TemplatePath { get; set; }
+
         #endregion
 
         #region Constructor
