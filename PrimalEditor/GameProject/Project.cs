@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Input;
 
 using PrimalEditor.Common;
+using PrimalEditor.GameDev;
 using PrimalEditor.Utilities;
 
 namespace PrimalEditor.GameProject
@@ -38,7 +39,12 @@ namespace PrimalEditor.GameProject
 
         public string FullPath
         {
-            get { return $@"{Path}{Name}\{Name}{Extension}"; }
+            get { return $@"{Path}{Name}{Extension}"; }
+        }
+
+        public string Solution
+        {
+            get { return $@"{Path}{Name}.sln"; }
         }
 
         public ReadOnlyObservableCollection<Scene> Scenes { get; private set; }
@@ -143,6 +149,7 @@ namespace PrimalEditor.GameProject
 
         public virtual void Unload()
         {
+            VisualStudio.CloseVisualStudio();
             UndoRedo.Reset();
         }
 

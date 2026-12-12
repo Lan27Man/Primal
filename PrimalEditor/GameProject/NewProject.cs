@@ -107,15 +107,15 @@ namespace PrimalEditor.GameProject
                 foreach (var file in templateFiles)
                 {
                     var template = Serializer.FromFile<ProjectTemplate>(file);
+                    template.TemplatePath = Path.GetDirectoryName(file);
 
-                    template.IconFilePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), "icon.png"));
+                    template.IconFilePath = Path.GetFullPath(Path.Combine(template.TemplatePath, "icon.png"));
                     template.Icon = File.ReadAllBytes(template.IconFilePath);
 
-                    template.ScreenshotFilePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), "screenshot.png"));
+                    template.ScreenshotFilePath = Path.GetFullPath(Path.Combine(template.TemplatePath, "screenshot.png"));
                     template.Screenshot = File.ReadAllBytes(template.ScreenshotFilePath);
 
-                    template.ProjectFilePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), template.ProjectFile));
-                    template.TemplatePath = Path.GetDirectoryName(file);
+                    template.ProjectFilePath = Path.GetFullPath(Path.Combine(template.TemplatePath, template.ProjectFile));
 
                     _projectTemplates.Add(template);
                 }
@@ -241,7 +241,7 @@ namespace PrimalEditor.GameProject
                 File.Copy(template.ScreenshotFilePath, Path.GetFullPath(Path.Combine(dirInfo.FullName, "screenshot.png")));
 
                 var projectXml = File.ReadAllText(template.ProjectFilePath);
-                projectXml = string.Format(projectXml, ProjectName, ProjectPath);
+                projectXml = string.Format(projectXml, ProjectName, path);
 
                 var projectPath = Path.GetFullPath(Path.Combine(path, $"{ProjectName}{Project.Extension}"));
 

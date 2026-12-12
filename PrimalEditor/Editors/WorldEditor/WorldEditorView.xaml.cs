@@ -4,6 +4,8 @@
 using System.Windows;
 using System.Windows.Controls;
 
+using PrimalEditor.GameDev;
+
 namespace PrimalEditor.Editors
 {
     /// <summary>
@@ -28,6 +30,11 @@ namespace PrimalEditor.Editors
         {
             Loaded -= WorldEditorView_OnLoaded;
             Focus();
+        }
+
+        private void NewScriptButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            new NewScriptDialog().ShowDialog();
         }
 
         #endregion
