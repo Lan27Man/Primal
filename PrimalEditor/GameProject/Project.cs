@@ -1,15 +1,18 @@
 ﻿// Copyright (c) Arash Khatami
 // Distributed under the MIT License. See the LICENSE file in the project root for more information.
 
+using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 
 using PrimalEditor.Common;
+using PrimalEditor.DllWrappers;
 using PrimalEditor.GameDev;
 using PrimalEditor.Utilities;
 
@@ -24,6 +27,16 @@ namespace PrimalEditor.GameProject
         private ObservableCollection<Scene> _scenes = new ObservableCollection<Scene>();
 
         private Scene _activeScene;
+
+        private static readonly string[] _buildConfigurationNames = new string[]
+        {
+            "Debug",
+            "DebugEditor",
+            "Release",
+            "ReleaseEditor"
+        };
+
+        private int _buildConfig;
 
         #endregion
 
@@ -62,6 +75,30 @@ namespace PrimalEditor.GameProject
             }
         }
 
+        [DataMember]
+        public int BuildConfig
+        {
+            get { return _buildConfig; }
+            set
+            {
+                if (_buildConfig != value)
+                {
+                    _buildConfig = value;
+                    OnPropertyChanged(nameof(BuildConfig));
+                }
+            }
+        }
+
+        public BuildConfiguration StandaloneBuildConfig
+        {
+            get { return BuildConfig == 0 ? BuildConfiguration.Debug : BuildConfiguration.Release; }
+        }
+
+        public BuildConfiguration DllBuildConfig
+        {
+            get { return BuildConfig == 0 ? BuildConfiguration.DebugEditor : BuildConfiguration.ReleaseEditor; }
+        }
+
         public static Project Current
         {
             get { return Application.Current.MainWindow.DataContext as Project; }
@@ -78,6 +115,8 @@ namespace PrimalEditor.GameProject
         public ICommand RemoveSceneCommand { get; private set; }
 
         public ICommand SaveCommand { get; private set; }
+
+        public ICommand BuildCommand { get; private set; }
 
         #endregion
 
@@ -101,7 +140,7 @@ namespace PrimalEditor.GameProject
         #region Methods
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
+        private async void OnDeserialized(StreamingContext context)
         {
             if (_scenes != null)
             {
@@ -111,6 +150,62 @@ namespace PrimalEditor.GameProject
 
             ActiveScene = Scenes.FirstOrDefault(x => x.IsActive);
 
+            await BuildGameCodeDll(false);
+
+            SetCommands();
+        }
+
+        public virtual void Unload()
+        {
+            VisualStudio.CloseVisualStudio();
+            UndoRedo.Reset();
+        }
+
+        private void AddScene(string sceneName)
+        {
+            Debug.Assert(!string.IsNullOrEmpty(sceneName.Trim()));
+
+            _scenes.Add(new Scene(this, sceneName));
+        }
+
+        private void RemoveScene(Scene scene)
+        {
+            Debug.Assert(_scenes.Contains(scene));
+
+            _scenes.Remove(scene);
+        }
+
+        public static void Save(Project project)
+        {
+            Serializer.ToFile(project, project.FullPath);
+            Logger.Log(MessageType.Info, $" Project saved to {project.FullPath}");
+        }
+
+        private void LoadGameCodeDll()
+        {
+            var configName = GetConfigurationName(DllBuildConfig);
+            var dll = $@"{Path}x64\{configName}\{Name}.dll";
+
+            if (File.Exists(dll) && EngineAPI.LoadGameCodeDll(dll) != 0)
+            {
+                Logger.Log(MessageType.Info, "Game code DLL loaded successfully.");
+            }
+            else
+            {
+                Logger.Log(MessageType.Warning, "Failed to load game code DLL file. Try to build the project first.");
+            }
+        }
+
+        private static void UnloadGameCodeDll()
+        {
+            if (EngineAPI.UnloadGameCodeDll() != 0)
+            {
+                Logger.Log(MessageType.Info, "Game code dll unloaded successfully.");
+            }
+        }
+
+        private void SetCommands()
+        {
             AddSceneCommand = new RelayCommand<object>(x =>
             {
                 AddScene($"New Scene {_scenes.Count}");
@@ -142,35 +237,17 @@ namespace PrimalEditor.GameProject
                 );
             }, x => !x.IsActive);
 
-            UndoCommand = new RelayCommand<object>(x => UndoRedo.Undo());
-            RedoCommand = new RelayCommand<object>(x => UndoRedo.Redo());
+            UndoCommand = new RelayCommand<object>(x => UndoRedo.Undo(), x => UndoRedo.UndoList.Any());
+            RedoCommand = new RelayCommand<object>(x => UndoRedo.Redo(), x => UndoRedo.RedoList.Any());
             SaveCommand = new RelayCommand<object>(x => Save(this));
-        }
+            BuildCommand = new RelayCommand<bool>(async x => await BuildGameCodeDll(), x => !VisualStudio.IsDebugging() && VisualStudio.BuildDone);
 
-        public virtual void Unload()
-        {
-            VisualStudio.CloseVisualStudio();
-            UndoRedo.Reset();
-        }
-
-        private void AddScene(string sceneName)
-        {
-            Debug.Assert(!string.IsNullOrEmpty(sceneName.Trim()));
-
-            _scenes.Add(new Scene(this, sceneName));
-        }
-
-        private void RemoveScene(Scene scene)
-        {
-            Debug.Assert(_scenes.Contains(scene));
-
-            _scenes.Remove(scene);
-        }
-
-        public static void Save(Project project)
-        {
-            Serializer.ToFile(project, project.FullPath);
-            Logger.Log(MessageType.Info, $" Project saved to {project.FullPath}");
+            OnPropertyChanged(nameof(AddSceneCommand));
+            OnPropertyChanged(nameof(RemoveSceneCommand));
+            OnPropertyChanged(nameof(UndoCommand));
+            OnPropertyChanged(nameof(RedoCommand));
+            OnPropertyChanged(nameof(SaveCommand));
+            OnPropertyChanged(nameof(BuildCommand));
         }
 
         #endregion
@@ -182,6 +259,31 @@ namespace PrimalEditor.GameProject
             Debug.Assert(File.Exists(file));
 
             return Serializer.FromFile<Project>(file);
+        }
+
+        private static string GetConfigurationName(BuildConfiguration config)
+        {
+            return _buildConfigurationNames[(int)config];
+        }
+
+        private async Task BuildGameCodeDll(bool showWindow = true)
+        {
+            try
+            {
+                UnloadGameCodeDll();
+
+                await Task.Run(() => VisualStudio.BuildSolution(this, GetConfigurationName(DllBuildConfig), showWindow));
+
+                if (VisualStudio.BuildSucceeded)
+                {
+                    LoadGameCodeDll();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex.Message);
+                throw;
+            }
         }
 
         #endregion

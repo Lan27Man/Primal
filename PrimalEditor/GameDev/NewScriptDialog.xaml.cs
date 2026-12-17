@@ -28,7 +28,7 @@ namespace PrimalEditor.GameDev
 
 namespace {1}
 {{
-	REGISTER_SCRIPT(character_script);
+	REGISTER_SCRIPT({0});
 
     void {0}::begin_play()
 	{{

@@ -58,7 +58,7 @@ namespace PrimalEditor.Editors
 
         private void PositionVectorBox_OnPreviewLeftMouseButtonUp(object sender, MouseButtonEventArgs e)
         {
-            RecordAction(GetPositionAction(), "Position Changed");
+            RecordActions(GetPositionAction(), "Position Changed");
         }
 
         private void RotationVectorBox_OnPreviewLeftMouseButtonDown(object sender, MouseButtonEventArgs e)
@@ -69,7 +69,7 @@ namespace PrimalEditor.Editors
 
         private void RotationVectorBox_OnPreviewLeftMouseButtonUp(object sender, MouseButtonEventArgs e)
         {
-            RecordAction(GetRotationAction(), "Rotation Changed");
+            RecordActions(GetRotationAction(), "Rotation Changed");
         }
 
         private void ScaleVectorBox_OnPreviewLeftMouseButtonDown(object sender, MouseButtonEventArgs e)
@@ -80,7 +80,7 @@ namespace PrimalEditor.Editors
 
         private void ScaleVectorBox_OnPreviewLeftMouseButtonUp(object sender, MouseButtonEventArgs e)
         {
-            RecordAction(GetScaleAction(), "Scale Changed");
+            RecordActions(GetScaleAction(), "Scale Changed");
         }
 
         private void PositionVectorBox_OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -111,7 +111,7 @@ namespace PrimalEditor.Editors
 
         #region Methods
 
-        private void RecordAction(Action redoAction, string name)
+        private void RecordActions(Action redoAction, string name)
         {
             if (_propertyChanged)
             {

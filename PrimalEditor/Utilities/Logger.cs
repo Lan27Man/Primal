@@ -46,7 +46,7 @@ namespace PrimalEditor.Utilities
         {
             await Application.Current.Dispatcher.BeginInvoke(new Action(() =>
             {
-                _messages.Add(new LogMessage(type, msg, file, caller, line));
+                _messages.Add(new LogMessage(type, " " + msg, file, caller, line));
             }));
         }
 

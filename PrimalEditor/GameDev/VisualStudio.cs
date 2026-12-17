@@ -4,10 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Threading;
 
-using EnvDTE;
 using EnvDTE80;
 
+using PrimalEditor.GameProject;
 using PrimalEditor.Utilities;
 
 namespace PrimalEditor.GameDev
@@ -22,6 +23,14 @@ namespace PrimalEditor.GameDev
 
         #endregion
 
+        #region Properties
+
+        public static bool BuildSucceeded { get; private set; } = true;
+
+        public static bool BuildDone { get; private set; } = true;
+
+        #endregion
+
         #region External Functions
 
         [DllImport("ole32.dll")]
@@ -29,6 +38,35 @@ namespace PrimalEditor.GameDev
 
         [DllImport("ole32.dll")]
         private static extern int GetRunningObjectTable(uint reserved, out IRunningObjectTable pprot);
+
+        #endregion
+
+        #region Event Handlers
+
+        private static void OnBuildSolutionBegin(string project, string projectConfig, string platform, string solutionConfig)
+        {
+            Logger.Log(MessageType.Info, $"Building {project}, {projectConfig}, {platform}, {solutionConfig}");
+        }
+
+        private static void OnBuildSolutionDone(string project, string projectConfig, string platform, string solutionConfig, bool success)
+        {
+            if (BuildDone)
+            {
+                return;
+            }
+
+            if (success)
+            {
+                Logger.Log(MessageType.Info, $"Building {projectConfig} configuration succeeded");
+            }
+            else
+            {
+                Logger.Log(MessageType.Error, $"Building {projectConfig} configuration failed");
+            }
+
+            BuildDone = true;
+            BuildSucceeded = success;
+        }
 
         #endregion
 
@@ -133,9 +171,85 @@ namespace PrimalEditor.GameDev
             _vsInstance?.Quit();
         }
 
+        public static void BuildSolution(Project project, string configName, bool showWindow = true)
+        {
+            if (IsDebugging())
+            {
+                Logger.Log(MessageType.Error, "Visual Studio is currently running a process.");
+                return;
+            }
+
+            OpenVisualStudio(project.Solution);
+            BuildDone = false;
+            BuildSucceeded = false;
+
+            for (int i = 0; i < 3; i++)
+            {
+                try
+                {
+
+                    if (!_vsInstance.Solution.IsOpen)
+                    {
+                        _vsInstance.Solution.Open(project.Solution);
+                    }
+
+                    _vsInstance.MainWindow.Visible = showWindow;
+
+                    _vsInstance.Events.BuildEvents.OnBuildProjConfigBegin += OnBuildSolutionBegin;
+                    _vsInstance.Events.BuildEvents.OnBuildProjConfigDone += OnBuildSolutionDone;
+
+                    try
+                    {
+                        foreach (var pdbFile in Directory.GetFiles(Path.Combine($"{project.Path}", $@"x64\{configName}"), "*.pdb"))
+                        {
+                            File.Delete(pdbFile);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine(ex.Message);
+                    }
+
+                    _vsInstance.Solution.SolutionBuild.SolutionConfigurations.Item(configName).Activate();
+                    _vsInstance.ExecuteCommand("Build.BuildSolution");
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.Message);
+                    Debug.WriteLine($"Attempt {i}: failed to build {project.Name}");
+                    Thread.Sleep(1000);
+                }
+            }
+        }
+
         #endregion
 
         #region Functions
+
+        public static bool IsDebugging()
+        {
+            bool result = false;
+
+            for (int i = 0; i < 3; i++)
+            {
+                try
+                {
+                    result = _vsInstance != null &&
+                        (_vsInstance.Debugger.CurrentProgram != null || _vsInstance.Debugger.CurrentMode == EnvDTE.dbgDebugMode.dbgRunMode);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.Message);
+
+                    if (!result)
+                    {
+                        Thread.Sleep(1000);
+                    }
+                }
+            }
+
+            return result;
+        }
 
         public static bool AddFilesToSolution(string solution, string projectName, string[] files)
         {
@@ -155,7 +269,7 @@ namespace PrimalEditor.GameDev
                         _vsInstance.ExecuteCommand("File.SaveAll");
                     }
 
-                    foreach (Project project in _vsInstance.Solution.Projects)
+                    foreach (EnvDTE.Project project in _vsInstance.Solution.Projects)
                     {
                         if (project.UniqueName.Contains(projectName))
                         {
@@ -170,7 +284,7 @@ namespace PrimalEditor.GameDev
 
                     if (!string.IsNullOrEmpty(cpp))
                     {
-                        _vsInstance.ItemOperations.OpenFile(cpp, Constants.vsViewKindTextView).Visible = true;
+                        _vsInstance.ItemOperations.OpenFile(cpp, EnvDTE.Constants.vsViewKindTextView).Visible = true;
                     }
 
                     _vsInstance.MainWindow.Activate();

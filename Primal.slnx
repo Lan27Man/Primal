@@ -1,10 +1,15 @@
 <Solution>
   <Configurations>
-    <Platform Name="Any CPU" />
+    <BuildType Name="Debug" />
+    <BuildType Name="DebugEditor" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseEditor" />
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/Editor/">
-    <Project Path="PrimalEditor/PrimalEditor.csproj" />
+    <Project Path="PrimalEditor/PrimalEditor.csproj">
+      <Platform Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/Libraries/">
     <Project Path="Engine/Engine.vcxproj" Id="55de5201-08c6-4330-b441-b888dad57e21" />
